@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Admin PPPK Jembrana - Apple-Style Dashboard</title>
+    <title>Admin PPPK Jembrana - Apple-Style Dashboard & Rekap Gaji</title>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -157,9 +157,78 @@
             background-color: #f1f5f9;
             color: #4B5320;
         }
+
+        /* Dedicated Official Print Stylesheet */
+        #print-area {
+            display: none;
+        }
+
+        @media print {
+            @page {
+                size: landscape;
+                margin: 12mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                height: auto !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body > *:not(#print-area) {
+                display: none !important;
+            }
+            #print-area {
+                display: block !important;
+                width: 100% !important;
+                color: #000000 !important;
+                font-family: 'Times New Roman', Times, serif !important;
+                font-size: 11px !important;
+            }
+            #print-area table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                margin-top: 10px !important;
+            }
+            #print-area th, #print-area td {
+                border: 1px solid #1e293b !important;
+                padding: 5px 6px !important;
+                text-align: left !important;
+                vertical-align: top !important;
+            }
+            #print-area th {
+                background-color: #e2e8f0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                font-weight: bold !important;
+                text-align: center !important;
+            }
+            #print-area .text-right {
+                text-align: right !important;
+            }
+            #print-area .text-center {
+                text-align: center !important;
+            }
+            #print-area .print-total-row td {
+                background-color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                font-weight: bold !important;
+            }
+            #print-area tr {
+                page-break-inside: avoid !important;
+            }
+            #print-area .print-signature {
+                page-break-inside: avoid !important;
+                margin-top: 28px !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-full min-h-screen flex flex-col md:flex-row overflow-x-hidden antialiased selection:bg-army-green selection:text-white">
+
+    <!-- Apple-Style Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
     <!-- Mobile Header with Apple Glassmorphism -->
     <header class="md:hidden sticky top-0 bg-white/90 backdrop-blur-md border-b border-slate-200/80 text-slate-900 p-4 flex justify-between items-center shrink-0 z-40 shadow-xs">
@@ -240,7 +309,7 @@
                 </div>
                 <div>
                     <h1 class="text-lg font-extrabold tracking-tight">Admin PPPK</h1>
-                    <p class="text-xs text-emerald-100 font-medium">Dinas PendidikanKepemudaan Dan Olahraga Kabupaten Jembrana</p>
+                    <p class="text-xs text-emerald-100 font-medium">Dinas Pendidikan Kepemudaan Dan Olahraga Kabupaten Jembrana</p>
                 </div>
             </div>
             <button onclick="toggleSidebar()" class="md:hidden text-white/80 hover:text-white p-2 rounded-xl hover:bg-white/10 transition">
@@ -259,6 +328,15 @@
             <button onclick="switchView('status')" id="nav-status" class="w-full text-left px-4 py-3.5 rounded-2xl tab-inactive apple-btn font-bold text-sm flex items-center gap-3.5">
                 <i class="fi fi-rr-file-edit text-lg"></i>
                 <span>Status Verifikasi</span>
+            </button>
+
+            <!-- MENU BARU: REKAP GAJI -->
+            <button onclick="switchView('gaji')" id="nav-gaji" class="w-full text-left px-4 py-3.5 rounded-2xl tab-inactive apple-btn font-bold text-sm flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <i class="fi fi-rr-coins text-lg"></i>
+                    <span>Rekap Gaji</span>
+                </div>
+                <span class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Baru</span>
             </button>
         </nav>
 
@@ -280,7 +358,7 @@
                 <i class="fi fi-rr-spinner animate-spin"></i>
             </div>
             <p class="text-army-green font-extrabold text-base tracking-tight">Sinkronisasi Data Spreadsheet...</p>
-            <p class="text-xs text-slate-400 mt-1 font-medium">Memuat kuota dan status berkas terbaru</p>
+            <p class="text-xs text-slate-400 mt-1 font-medium">Memuat kuota, gaji, dan status berkas terbaru</p>
         </div>
 
         <!-- 1. DASHBOARD VIEW -->
@@ -361,7 +439,6 @@
                             <span class="text-emerald-100 font-medium">1 Mar 2022:</span>
                             <span class="font-extrabold bg-black/20 px-2 py-0.5 rounded-lg text-white" id="dash-lengkap-s2">0</span>
                         </div>
-                        <!-- Breakdown Kecamatan (Tanpa Lainnya) -->
                         <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 pt-2 border-t border-emerald-400/30 text-[9px] font-medium">
                             <div class="flex justify-between"><span class="text-emerald-100/80">Pekutatan</span><span id="lengkap-pek" class="font-bold">0</span></div>
                             <div class="flex justify-between"><span class="text-emerald-100/80">Mendoyo</span><span id="lengkap-men" class="font-bold">0</span></div>
@@ -384,7 +461,6 @@
                         <div class="text-3xl font-black text-white tracking-tight" id="dash-belum-lengkap">0</div>
                     </div>
 
-                    <!-- Breakdown 1 Peb & 1 Mar -->
                     <div class="flex flex-col space-y-1 mt-4 pt-3 border-t border-orange-400/30 text-[11px]">
                         <div class="flex justify-between items-center">
                             <span class="text-orange-100 font-medium">1 Peb 2022:</span>
@@ -394,7 +470,6 @@
                             <span class="text-orange-100 font-medium">1 Mar 2022:</span>
                             <span class="font-extrabold bg-black/20 px-2 py-0.5 rounded-lg text-white" id="dash-belum-lengkap-s2">0</span>
                         </div>
-                        <!-- Breakdown Kecamatan (Tanpa Lainnya) -->
                         <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 pt-2 border-t border-orange-400/30 text-[9px] font-medium">
                             <div class="flex justify-between"><span class="text-orange-100/80">Pekutatan</span><span id="blengkap-pek" class="font-bold">0</span></div>
                             <div class="flex justify-between"><span class="text-orange-100/80">Mendoyo</span><span id="blengkap-men" class="font-bold">0</span></div>
@@ -417,7 +492,6 @@
                         <div class="text-3xl font-black text-white tracking-tight" id="dash-perbaikan">0</div>
                     </div>
 
-                    <!-- Breakdown 1 Peb & 1 Mar -->
                     <div class="flex flex-col space-y-1 mt-4 pt-3 border-t border-rose-400/30 text-[11px]">
                         <div class="flex justify-between items-center">
                             <span class="text-rose-100 font-medium">1 Peb 2022:</span>
@@ -427,7 +501,6 @@
                             <span class="text-rose-100 font-medium">1 Mar 2022:</span>
                             <span class="font-extrabold bg-black/20 px-2 py-0.5 rounded-lg text-white" id="dash-perbaikan-s2">0</span>
                         </div>
-                        <!-- Breakdown Kecamatan (Tanpa Lainnya) -->
                         <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 pt-2 border-t border-rose-400/30 text-[9px] font-medium">
                             <div class="flex justify-between"><span class="text-rose-100/80">Pekutatan</span><span id="perbaikan-pek" class="font-bold">0</span></div>
                             <div class="flex justify-between"><span class="text-rose-100/80">Mendoyo</span><span id="perbaikan-men" class="font-bold">0</span></div>
@@ -450,7 +523,6 @@
                         <div class="text-3xl font-black text-white tracking-tight" id="dash-kosong">0</div>
                     </div>
 
-                    <!-- Breakdown 1 Peb & 1 Mar -->
                     <div class="flex flex-col space-y-1 mt-4 pt-3 border-t border-slate-600/40 text-[11px]">
                         <div class="flex justify-between items-center">
                             <span class="text-slate-300 font-medium">1 Peb 2022:</span>
@@ -460,7 +532,6 @@
                             <span class="text-slate-300 font-medium">1 Mar 2022:</span>
                             <span class="font-extrabold bg-black/20 px-2 py-0.5 rounded-lg text-white" id="dash-kosong-s2">0</span>
                         </div>
-                        <!-- Breakdown Kecamatan (Tanpa Lainnya) -->
                         <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 pt-2 border-t border-slate-600/40 text-[9px] font-medium">
                             <div class="flex justify-between"><span class="text-slate-300/80">Pekutatan</span><span id="kosong-pek" class="font-bold">0</span></div>
                             <div class="flex justify-between"><span class="text-slate-300/80">Mendoyo</span><span id="kosong-men" class="font-bold">0</span></div>
@@ -473,7 +544,7 @@
 
             </div>
 
-            <!-- Statistik Kecamatan Section (Fully Responsive Mobile Scroll Table with Pagination) -->
+            <!-- Statistik Kecamatan Section -->
             <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                 <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white shrink-0">
                     <div>
@@ -527,9 +598,7 @@
                         </div>
                         <span id="kec-page-info" class="text-slate-500 font-medium">Menampilkan 0 data</span>
                     </div>
-                    <div class="flex items-center gap-1.5" id="kec-pagination-btns">
-                        <!-- Dynamic Pagination Buttons -->
-                    </div>
+                    <div class="flex items-center gap-1.5" id="kec-pagination-btns"></div>
                 </div>
 
                 <!-- Debug Box -->
@@ -571,7 +640,6 @@
                     <span class="text-army-green font-extrabold">&rarr;</span>
                 </div>
                 
-                <!-- Fixed Sticky Header Bug Table -->
                 <div class="table-responsive-wrapper flex-1 bg-white overflow-auto max-h-full">
                     <table class="w-full text-left text-sm min-w-[750px] sm:min-w-full border-collapse">
                         <thead class="bg-army-green text-white text-xs uppercase tracking-wider font-extrabold shadow-sm">
@@ -583,9 +651,7 @@
                                 <th class="py-4 px-6 text-center sticky top-0 bg-army-green z-10">Sumber DB</th>
                             </tr>
                         </thead>
-                        <tbody id="status-table-body" class="bg-white divide-y divide-slate-100">
-                            <!-- Injected by JS -->
-                        </tbody>
+                        <tbody id="status-table-body" class="bg-white divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
 
@@ -605,11 +671,182 @@
                         </div>
                         <span id="status-page-info" class="text-slate-500 font-medium">Menampilkan 0 data</span>
                     </div>
-                    <div class="flex items-center gap-1.5" id="status-pagination-btns">
-                        <!-- Dynamic Pagination Buttons -->
-                    </div>
+                    <div class="flex items-center gap-1.5" id="status-pagination-btns"></div>
                 </div>
             </div>
+        </div>
+
+        <!-- 3. REKAP GAJI VIEW (FITUR BARU) -->
+        <div id="view-gaji" class="hidden space-y-7 animate-apple-slide pb-12 max-w-7xl mx-auto">
+            
+            <!-- Page Header Area -->
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-3 border-b border-slate-200/80">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
+                        <i class="fi fi-sr-coins"></i> Modul Keuangan & Penggajian
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Rekapitulasi Gaji Guru PPPK</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Ringkasan total anggaran gaji seluruh guru PPPK, rincian per kecamatan, dan cetak laporan resmi.</p>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+                    <button onclick="exportExcelRekapGaji('all')" class="apple-btn flex-1 sm:flex-none justify-center bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/20 text-white px-4 py-3 rounded-2xl font-bold text-xs flex items-center gap-2">
+                        <i class="fi fi-rr-file-excel text-sm"></i>
+                        <span>Export Excel</span>
+                    </button>
+                    <button onclick="printRekapGajiKeseluruhan()" class="apple-btn flex-1 sm:flex-none justify-center bg-army-green hover:bg-army-dark shadow-md shadow-army-green/20 text-white px-5 py-3 rounded-2xl font-bold text-xs flex items-center gap-2">
+                        <i class="fi fi-rr-print text-sm"></i>
+                        <span>Cetak Rekap</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Bar Rekap Gaji -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Periode TMT:</span>
+                        <select id="gaji-filter-tmt" onchange="processRekapGaji()" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-army-green">
+                            <option value="all">Semua Periode (1 Peb & 1 Mar 2022)</option>
+                            <option value="1 Pebruari 2022">Hanya 1 Pebruari 2022</option>
+                            <option value="1 Maret 2022">Hanya 1 Maret 2022</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Status Berkas:</span>
+                        <select id="gaji-filter-status" onchange="processRekapGaji()" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-army-green">
+                            <option value="all">Semua Status</option>
+                            <option value="Lengkap">Hanya Lengkap (Valid)</option>
+                            <option value="Belum Lengkap">Belum Lengkap</option>
+                            <option value="Perbaikan">Perbaikan</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/70">
+                    <i class="fi fi-rr-info text-army-green"></i>
+                    <span>Sumber: Kolom M Spreadsheet (otomatis fallback tarif Perpres 11/2024 jika kosong)</span>
+                </div>
+            </div>
+
+            <!-- Summary Cards Gaji -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                
+                <!-- Card 1: Grand Total Gaji / Bulan -->
+                <div class="bg-gradient-to-br from-army-green via-army-dark to-slate-900 text-white rounded-3xl p-5 shadow-lg shadow-army-green/20 apple-card-hover relative overflow-hidden flex flex-col justify-between">
+                    <div class="absolute -right-6 -bottom-6 w-28 h-28 bg-amber-400/15 rounded-full blur-xl pointer-events-none"></div>
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-emerald-100 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fi fi-sr-wallet text-xs"></i> Total Gaji / Bulan
+                            </span>
+                            <span id="gaji-total-guru-badge" class="bg-white/15 text-white px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">0 Guru</span>
+                        </div>
+                        <div class="text-2xl sm:text-[26px] font-black tracking-tight leading-tight mt-1" id="gaji-grand-total">Rp 0</div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/15 text-[11px] flex justify-between items-center text-emerald-100">
+                        <span>Estimasi 1 Tahun (12x):</span>
+                        <span class="font-extrabold text-amber-300" id="gaji-grand-annual">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Total Gaji 1 Pebruari 2022 -->
+                <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 shadow-lg shadow-emerald-600/15 apple-card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-emerald-100 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fi fi-sr-calendar text-xs"></i> TMT 1 Pebruari 2022
+                            </span>
+                            <span id="gaji-s1-count" class="bg-black/20 text-white px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">0 Guru</span>
+                        </div>
+                        <div class="text-2xl font-black tracking-tight mt-1" id="gaji-s1-total">Rp 0</div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/20 text-[11px] flex justify-between items-center text-emerald-100">
+                        <span>Proporsi Anggaran:</span>
+                        <span class="font-extrabold bg-black/20 px-2 py-0.5 rounded-lg" id="gaji-s1-pct">0%</span>
+                    </div>
+                </div>
+
+                <!-- Card 3: Total Gaji 1 Maret 2022 -->
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-3xl p-5 shadow-lg shadow-blue-600/15 apple-card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-blue-100 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fi fi-sr-calendar text-xs"></i> TMT 1 Maret 2022
+                            </span>
+                            <span id="gaji-s2-count" class="bg-black/20 text-white px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">0 Guru</span>
+                        </div>
+                        <div class="text-2xl font-black tracking-tight mt-1" id="gaji-s2-total">Rp 0</div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/20 text-[11px] flex justify-between items-center text-blue-100">
+                        <span>Proporsi Anggaran:</span>
+                        <span class="font-extrabold bg-black/20 px-2 py-0.5 rounded-lg" id="gaji-s2-pct">0%</span>
+                    </div>
+                </div>
+
+                <!-- Card 4: Rata-rata & Info Data -->
+                <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-3xl p-5 shadow-lg shadow-amber-500/15 apple-card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-amber-100 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fi fi-sr-chart-histogram text-xs"></i> Rata-Rata Gaji
+                            </span>
+                            <span class="bg-black/20 text-white px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">Per Guru</span>
+                        </div>
+                        <div class="text-2xl font-black tracking-tight mt-1" id="gaji-avg-total">Rp 0</div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/20 text-[11px] flex justify-between items-center text-amber-100">
+                        <span>Data Sheet / Estimasi:</span>
+                        <span class="font-extrabold bg-black/20 px-2 py-0.5 rounded-lg" id="gaji-source-summary">0 / 0</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Tabel Rekap Gaji per Kecamatan -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                            <i class="fi fi-rr-bank text-army-green text-base"></i>
+                            <span>Rekapitulasi Gaji per Kecamatan</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1 font-medium">Klik baris kecamatan untuk melihat tabel data guru lengkap beserta nominal gajinya & mencetak laporan.</p>
+                    </div>
+                    <button onclick="openDetailGajiModal('all')" class="apple-btn w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-2xl flex items-center justify-center gap-2 shadow-xs">
+                        <i class="fi fi-rr-list text-xs"></i>
+                        <span>Lihat Semua Guru & Gaji</span>
+                    </button>
+                </div>
+
+                <!-- Mobile Horizontal Scroll Cue -->
+                <div class="block sm:hidden bg-slate-50 px-4 py-2 border-b border-slate-100 text-[11px] font-bold text-slate-500 flex items-center justify-between">
+                    <span class="flex items-center gap-1.5"><i class="fi fi-rr-arrows-cross text-army-green"></i> Geser tabel untuk melihat nominal gaji</span>
+                    <span class="text-army-green font-extrabold">&rarr;</span>
+                </div>
+
+                <div class="table-responsive-wrapper">
+                    <table class="w-full text-left border-collapse min-w-[780px] sm:min-w-full">
+                        <thead>
+                            <tr class="bg-army-green text-white text-xs uppercase tracking-wider font-extrabold">
+                                <th class="py-4 px-5 sticky top-0 left-0 bg-army-green z-20">Kecamatan</th>
+                                <th class="py-4 px-4 text-center sticky top-0 bg-army-green z-10">Jml Guru</th>
+                                <th class="py-4 px-4 text-right sticky top-0 bg-army-green z-10">Gaji 1 Peb 2022</th>
+                                <th class="py-4 px-4 text-right sticky top-0 bg-army-green z-10">Gaji 1 Mar 2022</th>
+                                <th class="py-4 px-5 text-right sticky top-0 bg-army-green z-10">Total Gaji / Bulan</th>
+                                <th class="py-4 px-4 text-center sticky top-0 bg-army-green z-10">Proporsi</th>
+                                <th class="py-4 px-5 text-center sticky top-0 bg-army-green z-10">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gaji-kecamatan-body" class="bg-white divide-y divide-slate-100 text-sm">
+                            <!-- Injected by JS -->
+                        </tbody>
+                        <tfoot id="gaji-kecamatan-foot" class="bg-slate-100/90 border-t-2 border-slate-200 font-black text-slate-900 text-sm">
+                            <!-- Injected by JS -->
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
         </div>
 
     </main>
@@ -707,8 +944,6 @@
             
             <!-- Modal Scroll Table Body -->
             <div class="flex-1 bg-slate-50 p-3 sm:p-6 overflow-hidden flex flex-col">
-                
-                <!-- Mobile Touch Scroll Cue -->
                 <div class="block sm:hidden bg-slate-200/80 px-3 py-1.5 rounded-lg text-[10px] font-bold text-slate-600 flex items-center justify-between mb-2 shrink-0">
                     <span class="flex items-center gap-1"><i class="fi fi-rr-arrows-cross text-army-green"></i> Geser tabel secara horizontal</span>
                     <span>&rarr;</span>
@@ -717,10 +952,8 @@
                 <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 flex-1 overflow-hidden flex flex-col">
                     <div class="table-responsive-wrapper flex-1">
                         <table class="w-full text-left min-w-[650px] sm:min-w-full border-collapse">
-                            <thead class="bg-army-green text-white text-xs uppercase tracking-wider font-extrabold sticky top-0 z-10" id="detail-table-head">
-                            </thead>
-                            <tbody id="detail-table-body" class="bg-white divide-y divide-slate-100 text-xs sm:text-sm">
-                            </tbody>
+                            <thead class="bg-army-green text-white text-xs uppercase tracking-wider font-extrabold sticky top-0 z-10" id="detail-table-head"></thead>
+                            <tbody id="detail-table-body" class="bg-white divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
                         </table>
                     </div>
 
@@ -740,9 +973,7 @@
                             </div>
                             <span id="detail-page-info" class="text-slate-500 font-medium">Menampilkan 0 data</span>
                         </div>
-                        <div class="flex items-center gap-1.5" id="detail-pagination-btns">
-                            <!-- Dynamic Pagination Buttons -->
-                        </div>
+                        <div class="flex items-center gap-1.5" id="detail-pagination-btns"></div>
                     </div>
                 </div>
             </div>
@@ -765,7 +996,7 @@
             </div>
             
             <div class="p-6 space-y-4">
-                <p class="text-xs sm:text-sm text-slate-600 font-medium">Pilih kecamatan mana saja yang ingin diexport ke file Excel CSV:</p>
+                <p class="text-xs sm:text-sm text-slate-600 font-medium">Pilih kecamatan mana saja yang ingin diexport ke file Excel:</p>
                 
                 <div class="space-y-3 border border-slate-200/80 p-4 rounded-2xl bg-slate-50">
                     <label class="flex items-center gap-3 font-extrabold text-slate-800 cursor-pointer text-xs sm:text-sm">
@@ -795,14 +1026,182 @@
         </div>
     </div>
 
+    <!-- MODAL 4: DETAIL GAJI GURU PER KECAMATAN (LENGKAP + EDIT GAJI + CETAK) -->
+    <div id="modal-detail-gaji" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-2 sm:p-5 backdrop-blur-md transition-all">
+        <div class="bg-white w-full max-w-7xl h-[94vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden relative animate-apple-pop mx-auto border border-white/60">
+            
+            <!-- Modal Header -->
+            <div class="bg-white p-4 sm:p-6 border-b border-slate-100 flex flex-col gap-4 shrink-0 shadow-xs">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 w-full">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-army-green/10 text-army-green text-[10px] font-extrabold uppercase tracking-wider">Rincian Penggajian</span>
+                            <span id="gaji-modal-count-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">0 Guru</span>
+                        </div>
+                        <h2 class="text-lg sm:text-2xl font-black text-slate-900 mt-1" id="gaji-modal-title">Daftar Gaji Guru PPPK</h2>
+                        <p class="text-xs text-slate-500 mt-0.5 font-medium">Total Gaji Daftar Ini: <strong id="gaji-modal-total-rp" class="text-army-green font-black text-sm">Rp 0</strong></p>
+                    </div>
+                    
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
+                        <button onclick="exportExcelDetailGaji()" class="apple-btn bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm">
+                            <i class="fi fi-rr-file-excel"></i>
+                            <span>Excel</span>
+                        </button>
+                        <button onclick="printDetailGajiModal()" class="apple-btn bg-army-green hover:bg-army-dark text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm">
+                            <i class="fi fi-rr-print"></i>
+                            <span>Cetak Laporan</span>
+                        </button>
+                        <button onclick="closeDetailGajiModal()" class="apple-btn text-slate-400 hover:text-rose-600 transition p-2.5 bg-slate-100 rounded-xl hover:bg-rose-50 focus:outline-none font-bold">
+                            <i class="fi fi-rr-cross text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Filter Controls inside Detail Gaji Modal -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i class="fi fi-rr-search text-xs"></i>
+                        </div>
+                        <input type="text" id="gaji-detail-search" placeholder="Cari Nama, NIP, atau Sekolah..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-army-green transition font-medium" oninput="resetGajiDetailPageAndRender()">
+                    </div>
+                    <select id="gaji-detail-filter-kec" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-army-green font-bold text-slate-700" onchange="resetGajiDetailPageAndRender()">
+                        <option value="all">Semua Kecamatan</option>
+                        <option value="Pekutatan">Pekutatan</option>
+                        <option value="Mendoyo">Mendoyo</option>
+                        <option value="Jembrana">Jembrana</option>
+                        <option value="Negara">Negara</option>
+                        <option value="Melaya">Melaya</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                    <select id="gaji-detail-filter-tmt" class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-army-green font-bold text-slate-700" onchange="resetGajiDetailPageAndRender()">
+                        <option value="all">Semua Periode TMT</option>
+                        <option value="1 Pebruari 2022">1 Pebruari 2022</option>
+                        <option value="1 Maret 2022">1 Maret 2022</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Modal Scroll Table Body -->
+            <div class="flex-1 bg-slate-50 p-3 sm:p-5 overflow-hidden flex flex-col">
+                <div class="block sm:hidden bg-slate-200/80 px-3 py-1.5 rounded-lg text-[10px] font-bold text-slate-600 flex items-center justify-between mb-2 shrink-0">
+                    <span class="flex items-center gap-1"><i class="fi fi-rr-arrows-cross text-army-green"></i> Geser tabel untuk melihat seluruh kolom & gaji</span>
+                    <span>&rarr;</span>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 flex-1 overflow-hidden flex flex-col">
+                    <div class="table-responsive-wrapper flex-1">
+                        <table class="w-full text-left min-w-[1050px] border-collapse">
+                            <thead class="bg-army-green text-white text-[11px] uppercase tracking-wider font-extrabold sticky top-0 z-10">
+                                <tr>
+                                    <th class="py-3.5 px-3 text-center w-12">No</th>
+                                    <th class="py-3.5 px-4 min-w-[200px]">Nama & NIP</th>
+                                    <th class="py-3.5 px-3 min-w-[120px]">TMT & No. SK</th>
+                                    <th class="py-3.5 px-3 min-w-[100px]">Gol / Pangkat</th>
+                                    <th class="py-3.5 px-3 min-w-[150px]">Jabatan</th>
+                                    <th class="py-3.5 px-3 min-w-[180px]">Unit Kerja</th>
+                                    <th class="py-3.5 px-3 text-center min-w-[110px]">Status</th>
+                                    <th class="py-3.5 px-4 text-right min-w-[165px] text-amber-200">Gaji Pokok (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gaji-detail-table-body" class="bg-white divide-y divide-slate-100 text-xs">
+                                <!-- Injected by JS -->
+                            </tbody>
+                            <tfoot id="gaji-detail-table-foot" class="bg-slate-100 border-t-2 border-slate-200 font-black text-slate-900 text-xs sm:text-sm sticky bottom-0 z-10">
+                                <!-- Injected by JS -->
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Footer Modal Detail Gaji -->
+                    <div class="p-3.5 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row justify-between items-center gap-3 shrink-0 text-xs font-semibold text-slate-600">
+                        <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                            <div class="flex items-center gap-2">
+                                <span>Tampilkan</span>
+                                <select id="gaji-detail-limit-select" onchange="changeGajiDetailLimit(this.value)" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-army-green">
+                                    <option value="10">10</option>
+                                    <option value="25" selected>25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="all">Semua</option>
+                                </select>
+                                <span>data</span>
+                            </div>
+                            <span id="gaji-detail-page-info" class="text-slate-500 font-medium">Menampilkan 0 data</span>
+                        </div>
+                        <div class="flex items-center gap-1.5" id="gaji-detail-pagination-btns"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: EDIT NOMINAL GAJI GURU (SYNC KE SPREADSHEET KOLOM M) -->
+    <div id="modal-edit-gaji" class="fixed inset-0 bg-slate-900/60 z-[90] hidden items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-apple-pop border border-white/60">
+            <div class="bg-army-green p-5 text-white flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                        <i class="fi fi-rr-coins text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-base leading-tight">Edit Nominal Gaji</h3>
+                        <p class="text-[11px] text-emerald-100">Tersimpan langsung ke Kolom M Spreadsheet</p>
+                    </div>
+                </div>
+                <button onclick="closeEditGajiModal()" class="apple-btn text-white/80 hover:text-white">
+                    <i class="fi fi-rr-cross text-sm"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Nama Guru</p>
+                    <p id="edit-gaji-nama" class="font-black text-slate-900 text-sm mt-0.5">-</p>
+                    <p id="edit-gaji-info" class="text-xs text-slate-500 font-mono mt-0.5">-</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Nominal Gaji (Rupiah)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center font-extrabold text-slate-400 text-sm">Rp</span>
+                        <input type="number" id="edit-gaji-input" min="0" step="1000" placeholder="Contoh: 3410600" class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-black text-slate-900 text-sm focus:ring-2 focus:ring-army-green focus:bg-white outline-none">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5">Kosongkan nilai jika ingin kembali menggunakan estimasi otomatis Perpres 11/2024.</p>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button onclick="closeEditGajiModal()" class="apple-btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold">Batal</button>
+                    <button onclick="saveEditGaji()" id="btn-save-edit-gaji" class="apple-btn bg-army-green hover:bg-army-dark text-white px-5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-sm">
+                        <i class="fi fi-rr-disk"></i>
+                        <span>Simpan Gaji</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DEDICATED PRINT AREA (Hanya muncul saat cetak / PDF) -->
+    <div id="print-area"></div>
+
     <!-- SCRIPT APPLICATION LOGIC -->
     <script>
-        const API_URL = 'https://script.google.com/macros/s/AKfycbwRkW2K3eLp3HliwS5jh6wO8vTUBrrE0TK29QPrlpwSfzpMuEqNfwekJ34tpFkJwPXt/exec'; 
+        // GANTI URL DI BAWAH INI DENGAN URL WEB APP BARU DARI DashboardAPI.gs ANDA
+        const API_URL = 'https://script.google.com/macros/s/AKfycbxQiYZyj0iGWtnuulgsMO4qXQjD9N0S6svO6IVl4Kh4Fl_XeT8C6lTy3nOrhDp1Oys/exec'; 
         
         // Batas Maksimal Kuota Guru PPPK
         const MAX_S1_QUOTA = 362; // Maksimal untuk 1 Pebruari 2022
         const MAX_S2_QUOTA = 240; // Maksimal untuk 1 Maret 2022
         const MAX_GURU_QUOTA = MAX_S1_QUOTA + MAX_S2_QUOTA; // Total kuota = 602
+
+        // Referensi Gaji Pokok PPPK Perpres No. 11 Tahun 2024 (MKG 4 Tahun untuk TMT 2022 di Tahun 2026)
+        const TARIF_GAJI_PERPRES_2024 = {
+            'V': 2670700,
+            'VI': 2829500,
+            'VII': 2949200,
+            'VIII': 3073900,
+            'IX': 3410600,   // Standar S1 Guru PPPK (MKG 4 Tahun)
+            'X': 3554900,    // Standar S2 Guru PPPK (MKG 4 Tahun)
+            'XI': 3705200,
+            'XII': 3862000
+        };
 
         let dbData = { "1 Pebruari 2022": [], "1 Maret 2022": [] };
         let debugLainnyaList = [];
@@ -819,6 +1218,13 @@
 
         let detailCurrentPage = 1;
         let detailLimit = 10;
+
+        // Rekap Gaji State Variables
+        let gajiKecSummaryList = [];
+        let currentGajiDetailList = [];
+        let gajiDetailCurrentPage = 1;
+        let gajiDetailLimit = 25;
+        let editingGajiTarget = null;
 
         const mappingKecamatan = {
             "Pekutatan": [
@@ -876,6 +1282,82 @@
             ]
         };
 
+        // Toast Notification Helper (Menggantikan alert() agar tampilan lebih premium)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-500 text-white border-amber-400',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'fi-sr-check-circle',
+                error: 'fi-sr-exclamation',
+                warning: 'fi-sr-info',
+                info: 'fi-sr-info'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold animate-apple-pop ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fi ${icons[type] || icons.info} text-base shrink-0"></i><span class="leading-snug">${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Format Rupiah Helper
+        function formatRupiah(nominal) {
+            const num = Number(nominal) || 0;
+            return 'Rp ' + num.toLocaleString('id-ID');
+        }
+
+        // Escape HTML Helper
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return str.toString().replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // Ekstrak & Hitung Gaji Guru (Prioritas Kolom M Spreadsheet -> Fallback Perpres 11/2024)
+        function getGajiInfo(guru) {
+            const rawSheetGaji = (guru.col12 || '').toString().trim();
+            if (rawSheetGaji !== '') {
+                const numericOnly = parseInt(rawSheetGaji.replace(/[^0-9]/g, ''), 10);
+                if (!isNaN(numericOnly) && numericOnly > 0) {
+                    return { amount: numericOnly, source: 'sheet' };
+                }
+            }
+
+            // Fallback otomatis berdasarkan Golongan di col5 (misal: "IX", "Golongan IX", "X")
+            const golRaw = (guru.col5 || '').toString().toUpperCase();
+            let detectedGol = 'IX'; // Default Guru PPPK S1 = Golongan IX
+            const golOrder = ['XII', 'XI', 'VIII', 'VII', 'VI', 'IX', 'X', 'V'];
+            for (const g of golOrder) {
+                const regex = new RegExp(`\\b${g}\\b`);
+                if (regex.test(golRaw)) {
+                    detectedGol = g;
+                    break;
+                }
+            }
+            const amount = TARIF_GAJI_PERPRES_2024[detectedGol] || TARIF_GAJI_PERPRES_2024['IX'];
+            return { amount, source: 'estimasi', golongan: detectedGol };
+        }
+
+        function getAllValidData() {
+            const s1 = dbData["1 Pebruari 2022"] || [];
+            const s2 = dbData["1 Maret 2022"] || [];
+            const validS1 = s1.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
+            const validS2 = s2.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
+            return { validS1, validS2, allData: [...validS1, ...validS2] };
+        }
+
         function getKecamatan(unitKerja) {
             if (!unitKerja) return "Tidak Diketahui";
             let unitKerjaUpper = unitKerja.toString().toUpperCase().trim();
@@ -907,8 +1389,9 @@
 
         async function fetchData() {
             document.getElementById('loading').classList.remove('hidden');
-            document.getElementById('view-dashboard').classList.add('hidden');
-            document.getElementById('view-status').classList.add('hidden');
+            ['dashboard', 'status', 'gaji'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
             
             try {
                 const response = await fetch(API_URL);
@@ -918,12 +1401,13 @@
                     dbData = result.data;
                     processDashboard();
                     renderMainStatusTable();
+                    processRekapGaji();
                     switchView('dashboard');
                 } else {
-                    alert("Gagal memuat data: " + result.message);
+                    showToast("Gagal memuat data: " + result.message, 'error');
                 }
             } catch (error) {
-                alert("Koneksi gagal. Pastikan sambungan internet aktif.");
+                showToast("Koneksi gagal. Pastikan sambungan internet aktif dan URL API benar.", 'error');
                 console.error(error);
             } finally {
                 document.getElementById('loading').classList.add('hidden');
@@ -931,13 +1415,15 @@
         }
 
         function switchView(viewName) {
-            ['dashboard', 'status'].forEach(v => {
+            ['dashboard', 'status', 'gaji'].forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 el.classList.add('hidden');
                 el.classList.remove('animate-apple-slide');
                 const nav = document.getElementById(`nav-${v}`);
-                nav.classList.remove('tab-active');
-                nav.classList.add('tab-inactive');
+                if (nav) {
+                    nav.classList.remove('tab-active');
+                    nav.classList.add('tab-inactive');
+                }
             });
             
             const targetEl = document.getElementById(`view-${viewName}`);
@@ -946,8 +1432,14 @@
             targetEl.classList.add('animate-apple-slide');
             
             const activeNav = document.getElementById(`nav-${viewName}`);
-            activeNav.classList.remove('tab-inactive');
-            activeNav.classList.add('tab-active');
+            if (activeNav) {
+                activeNav.classList.remove('tab-inactive');
+                activeNav.classList.add('tab-active');
+            }
+
+            if (viewName === 'gaji') {
+                processRekapGaji();
+            }
 
             if(window.innerWidth < 768) {
                 const sidebar = document.getElementById('sidebar');
@@ -964,13 +1456,7 @@
 
         function processDashboard() {
             debugLainnyaList = [];
-            
-            const s1 = dbData["1 Pebruari 2022"] || [];
-            const s2 = dbData["1 Maret 2022"] || [];
-            
-            const validS1 = s1.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const validS2 = s2.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const allData = [...validS1, ...validS2];
+            const { validS1, validS2, allData } = getAllValidData();
 
             const countS1 = validS1.length;
             const countS2 = validS2.length;
@@ -979,7 +1465,6 @@
             const diffTotal = MAX_GURU_QUOTA - totalCurrent;
             const pctTotal = Math.min(100, Math.round((totalCurrent / MAX_GURU_QUOTA) * 100));
 
-            // Card 1 Total Quota
             document.getElementById('dash-total-all').innerText = `${totalCurrent}/${MAX_GURU_QUOTA}`;
             document.getElementById('dash-total-diff').innerText = diffTotal >= 0 ? `Sisa ${diffTotal} dari kuota (${MAX_GURU_QUOTA})` : `Lebih ${Math.abs(diffTotal)} dari kuota`;
             document.getElementById('dash-total-pct').innerText = `${pctTotal}%`;
@@ -990,7 +1475,6 @@
             document.getElementById('dash-tot-s1').innerText = `${countS1}/${MAX_S1_QUOTA}`;
             document.getElementById('dash-tot-s2').innerText = `${countS2}/${MAX_S2_QUOTA}`;
             
-            // Detailed Calculations for Cards 2, 3, 4, 5 with Period Breakdown
             const s1Lengkap = validS1.filter(d => (d.col10 || '').toString().trim().toLowerCase() === 'lengkap').length;
             const s2Lengkap = validS2.filter(d => (d.col10 || '').toString().trim().toLowerCase() === 'lengkap').length;
             const countLengkap = s1Lengkap + s2Lengkap;
@@ -1007,7 +1491,6 @@
             const s2Kosong = validS2.length - (s2Lengkap + s2BelumLengkap + s2Perbaikan);
             const countKosong = s1Kosong + s2Kosong;
             
-            // Inject Card Main & Breakdown Values
             document.getElementById('dash-lengkap').innerText = countLengkap;
             document.getElementById('dash-lengkap-s1').innerText = s1Lengkap;
             document.getElementById('dash-lengkap-s2').innerText = s2Lengkap;
@@ -1024,7 +1507,6 @@
             document.getElementById('dash-kosong-s1').innerText = s1Kosong;
             document.getElementById('dash-kosong-s2').innerText = s2Kosong;
 
-            // Status per Kecamatan Calculation
             const statusKecStats = {
                 "Lengkap": { "Pekutatan": 0, "Mendoyo": 0, "Jembrana": 0, "Negara": 0, "Melaya": 0, "Lainnya": 0 },
                 "Belum Lengkap": { "Pekutatan": 0, "Mendoyo": 0, "Jembrana": 0, "Negara": 0, "Melaya": 0, "Lainnya": 0 },
@@ -1035,10 +1517,7 @@
             allData.forEach(d => {
                 const stat = (d.col10 || '').toString().trim().toLowerCase();
                 let kec = getKecamatan(d.col7);
-                
-                if (statusKecStats["Lengkap"][kec] === undefined) {
-                    kec = "Lainnya";
-                }
+                if (statusKecStats["Lengkap"][kec] === undefined) kec = "Lainnya";
 
                 if (stat === 'lengkap') statusKecStats["Lengkap"][kec]++;
                 else if (stat === 'belum lengkap') statusKecStats["Belum Lengkap"][kec]++;
@@ -1046,35 +1525,30 @@
                 else statusKecStats["Kosong"][kec]++;
             });
 
-            // Update DOM Lengkap
             document.getElementById('lengkap-pek').innerText = statusKecStats["Lengkap"]["Pekutatan"];
             document.getElementById('lengkap-men').innerText = statusKecStats["Lengkap"]["Mendoyo"];
             document.getElementById('lengkap-jem').innerText = statusKecStats["Lengkap"]["Jembrana"];
             document.getElementById('lengkap-neg').innerText = statusKecStats["Lengkap"]["Negara"];
             document.getElementById('lengkap-mel').innerText = statusKecStats["Lengkap"]["Melaya"];
 
-            // Update DOM Belum Lengkap
             document.getElementById('blengkap-pek').innerText = statusKecStats["Belum Lengkap"]["Pekutatan"];
             document.getElementById('blengkap-men').innerText = statusKecStats["Belum Lengkap"]["Mendoyo"];
             document.getElementById('blengkap-jem').innerText = statusKecStats["Belum Lengkap"]["Jembrana"];
             document.getElementById('blengkap-neg').innerText = statusKecStats["Belum Lengkap"]["Negara"];
             document.getElementById('blengkap-mel').innerText = statusKecStats["Belum Lengkap"]["Melaya"];
 
-            // Update DOM Perbaikan
             document.getElementById('perbaikan-pek').innerText = statusKecStats["Perbaikan"]["Pekutatan"];
             document.getElementById('perbaikan-men').innerText = statusKecStats["Perbaikan"]["Mendoyo"];
             document.getElementById('perbaikan-jem').innerText = statusKecStats["Perbaikan"]["Jembrana"];
             document.getElementById('perbaikan-neg').innerText = statusKecStats["Perbaikan"]["Negara"];
             document.getElementById('perbaikan-mel').innerText = statusKecStats["Perbaikan"]["Melaya"];
 
-            // Update DOM Kosong (Belum Di Verifikasi)
             document.getElementById('kosong-pek').innerText = statusKecStats["Kosong"]["Pekutatan"];
             document.getElementById('kosong-men').innerText = statusKecStats["Kosong"]["Mendoyo"];
             document.getElementById('kosong-jem').innerText = statusKecStats["Kosong"]["Jembrana"];
             document.getElementById('kosong-neg').innerText = statusKecStats["Kosong"]["Negara"];
             document.getElementById('kosong-mel').innerText = statusKecStats["Kosong"]["Melaya"];
 
-            // District Stats Calculation
             const stats = { "Pekutatan": {s1:0, s2:0}, "Mendoyo": {s1:0, s2:0}, "Jembrana": {s1:0, s2:0}, "Negara": {s1:0, s2:0}, "Melaya": {s1:0, s2:0}, "Lainnya": {s1:0, s2:0} };
             
             validS1.forEach(d => { 
@@ -1099,7 +1573,640 @@
             renderKecamatanTable();
         }
 
-        // Render Kecamatan Table with Pagination
+        // =========================================================================
+        // MODUL REKAP GAJI (PERHITUNGAN, TABEL, MODAL DETAIL, EDIT & CETAK RESMI)
+        // =========================================================================
+
+        function getFilteredGajiSourceData() {
+            const { allData } = getAllValidData();
+            const tmtFilter = document.getElementById('gaji-filter-tmt') ? document.getElementById('gaji-filter-tmt').value : 'all';
+            const statusFilter = document.getElementById('gaji-filter-status') ? document.getElementById('gaji-filter-status').value : 'all';
+
+            return allData.filter(d => {
+                if (tmtFilter !== 'all' && d._sheet !== tmtFilter) return false;
+                if (statusFilter !== 'all') {
+                    const stat = (d.col10 || '').toString().trim().toLowerCase();
+                    if (stat !== statusFilter.toLowerCase()) return false;
+                }
+                return true;
+            });
+        }
+
+        function processRekapGaji() {
+            const filteredData = getFilteredGajiSourceData();
+            
+            let grandTotal = 0;
+            let totalS1 = 0, countS1 = 0;
+            let totalS2 = 0, countS2 = 0;
+            let sheetSourceCount = 0, estimasiSourceCount = 0;
+
+            const kecOrder = ["Pekutatan", "Mendoyo", "Jembrana", "Negara", "Melaya", "Lainnya"];
+            const kecMap = {};
+            kecOrder.forEach(k => {
+                kecMap[k] = { kec: k, count: 0, s1Count: 0, s2Count: 0, s1Gaji: 0, s2Gaji: 0, totalGaji: 0 };
+            });
+
+            filteredData.forEach(d => {
+                const gInfo = getGajiInfo(d);
+                const nominal = gInfo.amount;
+                let kec = getKecamatan(d.col7);
+                if (!kecMap[kec]) kec = "Lainnya";
+
+                grandTotal += nominal;
+                if (gInfo.source === 'sheet') sheetSourceCount++;
+                else estimasiSourceCount++;
+
+                kecMap[kec].count++;
+                kecMap[kec].totalGaji += nominal;
+
+                if (d._sheet === '1 Pebruari 2022') {
+                    totalS1 += nominal;
+                    countS1++;
+                    kecMap[kec].s1Count++;
+                    kecMap[kec].s1Gaji += nominal;
+                } else {
+                    totalS2 += nominal;
+                    countS2++;
+                    kecMap[kec].s2Count++;
+                    kecMap[kec].s2Gaji += nominal;
+                }
+            });
+
+            const totalCount = filteredData.length;
+            const avgGaji = totalCount > 0 ? Math.round(grandTotal / totalCount) : 0;
+            const s1Pct = grandTotal > 0 ? Math.round((totalS1 / grandTotal) * 100) : 0;
+            const s2Pct = grandTotal > 0 ? Math.round((totalS2 / grandTotal) * 100) : 0;
+
+            // Update Summary Cards
+            document.getElementById('gaji-grand-total').innerText = formatRupiah(grandTotal);
+            document.getElementById('gaji-grand-annual').innerText = formatRupiah(grandTotal * 12);
+            document.getElementById('gaji-total-guru-badge').innerText = `${totalCount} Guru`;
+
+            document.getElementById('gaji-s1-total').innerText = formatRupiah(totalS1);
+            document.getElementById('gaji-s1-count').innerText = `${countS1} Guru`;
+            document.getElementById('gaji-s1-pct').innerText = `${s1Pct}%`;
+
+            document.getElementById('gaji-s2-total').innerText = formatRupiah(totalS2);
+            document.getElementById('gaji-s2-count').innerText = `${countS2} Guru`;
+            document.getElementById('gaji-s2-pct').innerText = `${s2Pct}%`;
+
+            document.getElementById('gaji-avg-total').innerText = formatRupiah(avgGaji);
+            document.getElementById('gaji-source-summary').innerText = `${sheetSourceCount} Sheet / ${estimasiSourceCount} Est`;
+
+            // Render Tabel Rekap Gaji per Kecamatan
+            gajiKecSummaryList = [];
+            let tbodyHtml = '';
+
+            kecOrder.forEach(k => {
+                const item = kecMap[k];
+                if (k === 'Lainnya' && item.count === 0) return;
+                gajiKecSummaryList.push(item);
+
+                const pct = grandTotal > 0 ? ((item.totalGaji / grandTotal) * 100).toFixed(1) : '0.0';
+                tbodyHtml += `
+                    <tr onclick="openDetailGajiModal('${item.kec}')" class="hover:bg-slate-50 transition cursor-pointer group">
+                        <td class="py-4 px-5 font-extrabold text-slate-900 sticky left-0 bg-white group-hover:bg-slate-50 z-10 flex items-center gap-2">
+                            <i class="fi fi-sr-marker text-army-green text-sm"></i>
+                            <span>${item.kec}</span>
+                        </td>
+                        <td class="py-4 px-4 text-center">
+                            <span class="bg-slate-100 text-slate-800 font-extrabold px-3 py-1 rounded-xl text-xs">${item.count}</span>
+                            <div class="text-[10px] text-slate-400 font-semibold mt-0.5">${item.s1Count} Peb • ${item.s2Count} Mar</div>
+                        </td>
+                        <td class="py-4 px-4 text-right font-mono font-bold text-slate-700 text-xs">${formatRupiah(item.s1Gaji)}</td>
+                        <td class="py-4 px-4 text-right font-mono font-bold text-slate-700 text-xs">${formatRupiah(item.s2Gaji)}</td>
+                        <td class="py-4 px-5 text-right font-mono font-black text-army-green text-sm">${formatRupiah(item.totalGaji)}</td>
+                        <td class="py-4 px-4 text-center">
+                            <div class="flex flex-col items-center gap-1">
+                                <span class="text-[11px] font-extrabold text-slate-700">${pct}%</span>
+                                <div class="w-20 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                    <div class="bg-army-green h-1.5 rounded-full" style="width: ${Math.min(100, Number(pct))}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-4 px-5 text-center">
+                            <span class="inline-flex items-center gap-1.5 bg-army-green/10 group-hover:bg-army-green group-hover:text-white text-army-green px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">
+                                <span>Detail & Cetak</span>
+                                <i class="fi fi-rr-angle-small-right"></i>
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            if (gajiKecSummaryList.length === 0) {
+                tbodyHtml = `<tr><td colspan="7" class="py-10 text-center text-slate-400 font-bold">Tidak ada data gaji untuk filter yang dipilih.</td></tr>`;
+            }
+
+            document.getElementById('gaji-kecamatan-body').innerHTML = tbodyHtml;
+            document.getElementById('gaji-kecamatan-foot').innerHTML = `
+                <tr>
+                    <td class="py-4 px-5 sticky left-0 bg-slate-100/90 z-10 uppercase text-xs tracking-wider">TOTAL KESELURUHAN</td>
+                    <td class="py-4 px-4 text-center">${totalCount} Guru</td>
+                    <td class="py-4 px-4 text-right font-mono text-xs">${formatRupiah(totalS1)}</td>
+                    <td class="py-4 px-4 text-right font-mono text-xs">${formatRupiah(totalS2)}</td>
+                    <td class="py-4 px-5 text-right font-mono text-army-green text-base">${formatRupiah(grandTotal)}</td>
+                    <td class="py-4 px-4 text-center">100%</td>
+                    <td class="py-4 px-5 text-center"></td>
+                </tr>
+            `;
+        }
+
+        function openDetailGajiModal(kecName) {
+            const modal = document.getElementById('modal-detail-gaji');
+            document.getElementById('gaji-detail-search').value = '';
+            document.getElementById('gaji-detail-filter-kec').value = kecName || 'all';
+            document.getElementById('gaji-detail-filter-tmt').value = document.getElementById('gaji-filter-tmt').value || 'all';
+            gajiDetailCurrentPage = 1;
+
+            renderDetailGajiTable();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDetailGajiModal() {
+            const modal = document.getElementById('modal-detail-gaji');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetGajiDetailPageAndRender() {
+            gajiDetailCurrentPage = 1;
+            renderDetailGajiTable();
+        }
+
+        function renderDetailGajiTable() {
+            const { allData } = getAllValidData();
+            const searchQ = document.getElementById('gaji-detail-search').value.toLowerCase().trim();
+            const kecQ = document.getElementById('gaji-detail-filter-kec').value;
+            const tmtQ = document.getElementById('gaji-detail-filter-tmt').value;
+            const statusQ = document.getElementById('gaji-filter-status').value;
+
+            let filtered = allData.filter(d => {
+                if (kecQ !== 'all' && getKecamatan(d.col7) !== kecQ) return false;
+                if (tmtQ !== 'all' && d._sheet !== tmtQ) return false;
+                if (statusQ !== 'all') {
+                    const stat = (d.col10 || '').toString().trim().toLowerCase();
+                    if (stat !== statusQ.toLowerCase()) return false;
+                }
+                if (searchQ) {
+                    const matchName = (d.col1 || '').toString().toLowerCase().includes(searchQ);
+                    const matchNip = (d.col2 || '').toString().toLowerCase().includes(searchQ);
+                    const matchUnit = (d.col7 || '').toString().toLowerCase().includes(searchQ);
+                    if (!matchName && !matchNip && !matchUnit) return false;
+                }
+                return true;
+            });
+
+            // Urutkan per Kecamatan -> Unit Kerja -> Nama
+            filtered.sort((a, b) => {
+                const kA = getKecamatan(a.col7), kB = getKecamatan(b.col7);
+                if (kA !== kB) return kA.localeCompare(kB);
+                const uA = (a.col7 || '').toString(), uB = (b.col7 || '').toString();
+                if (uA !== uB) return uA.localeCompare(uB);
+                return (a.col1 || '').toString().localeCompare((b.col1 || '').toString());
+            });
+
+            currentGajiDetailList = filtered;
+
+            // Hitung Total Gaji daftar ini
+            const totalGajiDaftar = filtered.reduce((sum, d) => sum + getGajiInfo(d).amount, 0);
+            const titleLabel = kecQ === 'all' ? 'Seluruh Kecamatan Kabupaten Jembrana' : `UPT Kecamatan ${kecQ}`;
+            document.getElementById('gaji-modal-title').innerText = `Data Gaji Guru — ${titleLabel}`;
+            document.getElementById('gaji-modal-count-badge').innerText = `${filtered.length} Guru`;
+            document.getElementById('gaji-modal-total-rp').innerText = formatRupiah(totalGajiDaftar);
+
+            // Pagination
+            const totalItems = filtered.length;
+            let displayData = filtered;
+            let totalPages = 1;
+            let startIdx = 0;
+
+            if (gajiDetailLimit !== 'all') {
+                const limitNum = parseInt(gajiDetailLimit, 10);
+                totalPages = Math.ceil(totalItems / limitNum) || 1;
+                if (gajiDetailCurrentPage > totalPages) gajiDetailCurrentPage = totalPages;
+                startIdx = (gajiDetailCurrentPage - 1) * limitNum;
+                const endIdx = startIdx + limitNum;
+                displayData = filtered.slice(startIdx, endIdx);
+
+                const showingStart = totalItems === 0 ? 0 : startIdx + 1;
+                const showingEnd = Math.min(endIdx, totalItems);
+                document.getElementById('gaji-detail-page-info').innerText = `Menampilkan ${showingStart}-${showingEnd} dari ${totalItems} guru`;
+            } else {
+                document.getElementById('gaji-detail-page-info').innerText = `Menampilkan seluruh ${totalItems} guru`;
+            }
+
+            let html = '';
+            displayData.forEach((d, idx) => {
+                const gInfo = getGajiInfo(d);
+                const statVal = (d.col10 || '').toString().trim();
+                let statBadge = 'bg-slate-100 text-slate-600';
+                let statText = statVal || 'Blm Verifikasi';
+                if (statVal === 'Lengkap') statBadge = 'bg-emerald-100 text-emerald-800';
+                else if (statVal === 'Belum Lengkap') statBadge = 'bg-orange-100 text-orange-800';
+                else if (statVal === 'Perbaikan') statBadge = 'bg-rose-100 text-rose-800';
+
+                const srcBadge = gInfo.source === 'sheet'
+                    ? `<span class="text-[9px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md">Sheet</span>`
+                    : `<span class="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">Est. Gol ${gInfo.golongan}</span>`;
+
+                html += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-3 px-3 text-center font-bold text-slate-400">${startIdx + idx + 1}</td>
+                        <td class="py-3 px-4">
+                            <p class="font-extrabold text-slate-900">${escapeHTML(d.col1 || '-')}</p>
+                            <p class="text-[11px] font-mono text-slate-500 font-semibold">${escapeHTML(d.col2 || '-')}</p>
+                        </td>
+                        <td class="py-3 px-3">
+                            <p class="font-bold text-slate-700">${escapeHTML(d.col3 || d._sheet || '-')}</p>
+                            <p class="text-[10px] font-mono text-slate-400 truncate max-w-[140px]" title="${escapeHTML(d.col4 || '-')}">${escapeHTML(d.col4 || '-')}</p>
+                        </td>
+                        <td class="py-3 px-3 font-bold text-slate-700">${escapeHTML(d.col5 || '-')}</td>
+                        <td class="py-3 px-3 text-slate-600 font-medium">${escapeHTML(d.col6 || '-')}</td>
+                        <td class="py-3 px-3">
+                            <p class="font-bold text-slate-800">${escapeHTML(d.col7 || '-')}</p>
+                            <span class="text-[10px] font-bold text-army-green">${escapeHTML(getKecamatan(d.col7))}</span>
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase ${statBadge}">${escapeHTML(statText)}</span>
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <div>
+                                    <p class="font-mono font-black text-army-green text-xs sm:text-sm">${formatRupiah(gInfo.amount)}</p>
+                                    <div class="mt-0.5">${srcBadge}</div>
+                                </div>
+                                <button onclick="openEditGajiModal('${escapeHTML(d._sheet)}', ${d._row})" title="Edit Nominal Gaji Guru" class="apple-btn p-1.5 rounded-lg bg-slate-100 hover:bg-army-green hover:text-white text-slate-500 transition">
+                                    <i class="fi fi-rr-pencil text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            if (displayData.length === 0) {
+                html = `<tr><td colspan="8" class="py-12 text-center text-slate-400 font-bold">Data guru tidak ditemukan.</td></tr>`;
+            }
+
+            document.getElementById('gaji-detail-table-body').innerHTML = html;
+            document.getElementById('gaji-detail-table-foot').innerHTML = `
+                <tr>
+                    <td colspan="7" class="py-3.5 px-4 text-right uppercase tracking-wider text-xs text-slate-600">TOTAL GAJI (${filtered.length} GURU):</td>
+                    <td class="py-3.5 px-4 text-right font-mono font-black text-army-green text-sm sm:text-base">${formatRupiah(totalGajiDaftar)}</td>
+                </tr>
+            `;
+
+            renderPaginationBtns('gaji-detail-pagination-btns', totalPages, gajiDetailCurrentPage, 'changeGajiDetailPage');
+        }
+
+        function changeGajiDetailLimit(val) {
+            gajiDetailLimit = val;
+            gajiDetailCurrentPage = 1;
+            renderDetailGajiTable();
+        }
+
+        function changeGajiDetailPage(newPage) {
+            gajiDetailCurrentPage = newPage;
+            renderDetailGajiTable();
+        }
+
+        // Modal Edit Nominal Gaji
+        function openEditGajiModal(sheet, row) {
+            const guru = (dbData[sheet] || []).find(d => d._row === row);
+            if (!guru) return;
+
+            editingGajiTarget = { sheet, row, guru };
+            const gInfo = getGajiInfo(guru);
+
+            document.getElementById('edit-gaji-nama').innerText = guru.col1 || '-';
+            document.getElementById('edit-gaji-info').innerText = `NIP: ${guru.col2 || '-'} • ${guru.col7 || '-'}`;
+            document.getElementById('edit-gaji-input').value = gInfo.source === 'sheet' ? gInfo.amount : '';
+
+            const modal = document.getElementById('modal-edit-gaji');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('edit-gaji-input').focus(), 100);
+        }
+
+        function closeEditGajiModal() {
+            document.getElementById('modal-edit-gaji').classList.add('hidden');
+            document.getElementById('modal-edit-gaji').classList.remove('flex');
+            editingGajiTarget = null;
+        }
+
+        async function saveEditGaji() {
+            if (!editingGajiTarget) return;
+            const { sheet, row, guru } = editingGajiTarget;
+            const rawVal = document.getElementById('edit-gaji-input').value.trim();
+            const btn = document.getElementById('btn-save-edit-gaji');
+            const origHtml = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fi fi-rr-spinner animate-spin"></i><span>Menyimpan...</span>`;
+
+            guru.col12 = rawVal;
+            await updateToSpreadsheet({
+                action: 'update_gaji',
+                sheet: sheet,
+                row: row,
+                gaji: rawVal
+            });
+
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            closeEditGajiModal();
+            processRekapGaji();
+            renderDetailGajiTable();
+            showToast(`Nominal gaji ${guru.col1} berhasil diperbarui!`, 'success');
+        }
+
+        // =========================================================================
+        // FITUR CETAK LAPORAN RESMI (KOP SURAT DINAS + TANDA TANGAN)
+        // =========================================================================
+
+        function getFormattedDateID() {
+            return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function buildOfficialKopSurat() {
+            return `
+                <div style="display:flex; align-items:center; justify-content:center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 16px; gap: 16px;">
+                    <div style="width: 58px; height: 58px; flex-shrink: 0;">
+                        <svg viewBox="0 0 100 100" style="width:100%; height:100%;" xmlns="http://www.w3.org/2000/svg">
+                            <polygon points="50,2 98,32 82,98 18,98 2,32" fill="#2d6a4f" stroke="#ffb703" stroke-width="2.5" stroke-linejoin="round"/>
+                            <path d="M 30,22 Q 50,10 70,22 Q 72,25 68,26 Q 50,15 32,26 Q 28,25 30,22 Z" fill="#111"/>
+                            <polygon points="50,25 52,30 57,30 53,33 54.5,38 50,35 45.5,38 47,33 43,30 48,30" fill="#ffb703"/>
+                            <path d="M 40,78 L 60,78 L 58,73 L 42,73 Z" fill="#fff" stroke="#333" stroke-width="0.5"/>
+                            <path d="M 44,69 L 56,69 L 56,48 L 44,48 Z" fill="#fff" stroke="#333" stroke-width="0.5"/>
+                            <polygon points="50,38 58,48 42,48" fill="#ffb703" stroke="#333" stroke-width="0.5"/>
+                            <path d="M 30,86 Q 50,96 70,86 L 66,93 Q 50,102 34,93 Z" fill="#d32f2f" stroke="#ffb703" stroke-width="1"/>
+                            <text x="50" y="91.5" font-size="5" fill="#fff" font-family="sans-serif" font-weight="bold" text-anchor="middle">JEMBRANA</text>
+                        </svg>
+                    </div>
+                    <div style="text-align:center;">
+                        <div style="font-size: 13px; font-weight: bold; letter-spacing: 0.5px;">PEMERINTAH KABUPATEN JEMBRANA</div>
+                        <div style="font-size: 16px; font-weight: bold; letter-spacing: 0.5px;">DINAS PENDIDIKAN, KEPEMUDAAN DAN OLAHRAGA</div>
+                        <div style="font-size: 10px; font-style: italic; margin-top: 2px;">Jalan Surapati No. 1 Negara, Bali — Sistem Informasi Manajemen Data PPPK Guru</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildOfficialSignatureBlock() {
+            return `
+                <div class="print-signature" style="display:flex; justify-content:space-between; margin-top: 28px; padding: 0 24px;">
+                    <div style="text-align:center; width: 240px;">
+                        <p>Mengetahui,</p>
+                        <p style="font-weight:bold;">Kepala Dinas Pendidikan, Kepemudaan dan Olahraga</p>
+                        <div style="height: 55px;"></div>
+                        <p style="font-weight:bold; text-decoration:underline;">( ................................................. )</p>
+                        <p>NIP. ...........................................</p>
+                    </div>
+                    <div style="text-align:center; width: 240px;">
+                        <p>Negara, ${getFormattedDateID()}</p>
+                        <p style="font-weight:bold;">Petugas Verifikasi / Pengelola Gaji PPPK</p>
+                        <div style="height: 55px;"></div>
+                        <p style="font-weight:bold; text-decoration:underline;">( ................................................. )</p>
+                        <p>NIP. ...........................................</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function printRekapGajiKeseluruhan() {
+            if (!gajiKecSummaryList || gajiKecSummaryList.length === 0) {
+                showToast("Tidak ada data rekap gaji untuk dicetak.", 'warning');
+                return;
+            }
+
+            const tmtLabel = document.getElementById('gaji-filter-tmt').value === 'all' ? 'Semua Periode TMT (1 Pebruari & 1 Maret 2022)' : document.getElementById('gaji-filter-tmt').value;
+            let totalGuru = 0, totalS1 = 0, totalS2 = 0, grandTotal = 0;
+
+            let rowsHtml = gajiKecSummaryList.map((item, idx) => {
+                totalGuru += item.count;
+                totalS1 += item.s1Gaji;
+                totalS2 += item.s2Gaji;
+                grandTotal += item.totalGaji;
+                return `
+                    <tr>
+                        <td class="text-center">${idx + 1}</td>
+                        <td><strong>Kecamatan ${escapeHTML(item.kec)}</strong></td>
+                        <td class="text-center">${item.s1Count}</td>
+                        <td class="text-center">${item.s2Count}</td>
+                        <td class="text-center"><strong>${item.count}</strong></td>
+                        <td class="text-right">${formatRupiah(item.s1Gaji)}</td>
+                        <td class="text-right">${formatRupiah(item.s2Gaji)}</td>
+                        <td class="text-right"><strong>${formatRupiah(item.totalGaji)}</strong></td>
+                    </tr>
+                `;
+            }).join('');
+
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = `
+                ${buildOfficialKopSurat()}
+                <div style="text-align:center; margin-bottom: 12px;">
+                    <h2 style="font-size: 14px; font-weight: bold; margin: 0; text-transform: uppercase;">REKAPITULASI GAJI GURU PPPK PER KECAMATAN</h2>
+                    <p style="font-size: 11px; margin: 3px 0 0 0;">Periode: ${escapeHTML(tmtLabel)} &bull; Tanggal Cetak: ${getFormattedDateID()}</p>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:35px;">No</th>
+                            <th>Wilayah UPT Kecamatan</th>
+                            <th>Guru 1 Peb 2022</th>
+                            <th>Guru 1 Mar 2022</th>
+                            <th>Total Guru</th>
+                            <th>Gaji 1 Peb 2022</th>
+                            <th>Gaji 1 Mar 2022</th>
+                            <th>Total Gaji / Bulan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                        <tr class="print-total-row">
+                            <td colspan="4" class="text-right">TOTAL KESELURUHAN</td>
+                            <td class="text-center">${totalGuru}</td>
+                            <td class="text-right">${formatRupiah(totalS1)}</td>
+                            <td class="text-right">${formatRupiah(totalS2)}</td>
+                            <td class="text-right">${formatRupiah(grandTotal)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p style="margin-top: 8px; font-size: 10px;">* Estimasi Total Anggaran 1 Tahun (12 Bulan): <strong>${formatRupiah(grandTotal * 12)}</strong></p>
+                ${buildOfficialSignatureBlock()}
+            `;
+
+            window.print();
+        }
+
+        function printDetailGajiModal() {
+            if (!currentGajiDetailList || currentGajiDetailList.length === 0) {
+                showToast("Tidak ada data guru untuk dicetak.", 'warning');
+                return;
+            }
+
+            const kecQ = document.getElementById('gaji-detail-filter-kec').value;
+            const tmtQ = document.getElementById('gaji-detail-filter-tmt').value;
+            const kecLabel = kecQ === 'all' ? 'SELURUH KECAMATAN KABUPATEN JEMBRANA' : `KECAMATAN ${kecQ.toUpperCase()}`;
+            const tmtLabel = tmtQ === 'all' ? 'Semua Periode TMT' : tmtQ;
+
+            let grandTotal = 0;
+            const rowsHtml = currentGajiDetailList.map((d, idx) => {
+                const gInfo = getGajiInfo(d);
+                grandTotal += gInfo.amount;
+                return `
+                    <tr>
+                        <td class="text-center">${idx + 1}</td>
+                        <td>${escapeHTML(d.col1 || '-')}</td>
+                        <td>${escapeHTML(d.col2 || '-')}</td>
+                        <td class="text-center">${escapeHTML(d.col3 || d._sheet || '-')}</td>
+                        <td>${escapeHTML(d.col4 || '-')}</td>
+                        <td class="text-center">${escapeHTML(d.col5 || '-')}</td>
+                        <td>${escapeHTML(d.col6 || '-')}</td>
+                        <td>${escapeHTML(d.col7 || '-')}</td>
+                        <td class="text-center">${escapeHTML(d.col10 || 'Blm Verifikasi')}</td>
+                        <td class="text-right"><strong>${formatRupiah(gInfo.amount)}</strong></td>
+                    </tr>
+                `;
+            }).join('');
+
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = `
+                ${buildOfficialKopSurat()}
+                <div style="text-align:center; margin-bottom: 12px;">
+                    <h2 style="font-size: 14px; font-weight: bold; margin: 0; text-transform: uppercase;">DAFTAR RINCIAN DATA & GAJI GURU PPPK — ${escapeHTML(kecLabel)}</h2>
+                    <p style="font-size: 11px; margin: 3px 0 0 0;">Periode: ${escapeHTML(tmtLabel)} &bull; Jumlah Guru: ${currentGajiDetailList.length} Orang &bull; Tanggal Cetak: ${getFormattedDateID()}</p>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:28px;">No</th>
+                            <th>Nama Lengkap</th>
+                            <th>NIP</th>
+                            <th>TMT</th>
+                            <th>No. SK</th>
+                            <th>Gol</th>
+                            <th>Jabatan</th>
+                            <th>Unit Kerja / Sekolah</th>
+                            <th>Status</th>
+                            <th>Gaji Pokok (Rp)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                        <tr class="print-total-row">
+                            <td colspan="9" class="text-right">GRAND TOTAL GAJI (${currentGajiDetailList.length} GURU)</td>
+                            <td class="text-right">${formatRupiah(grandTotal)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                ${buildOfficialSignatureBlock()}
+            `;
+
+            window.print();
+        }
+
+        // Export Excel khusus Rekap Gaji
+        function exportExcelRekapGaji() {
+            const data = getFilteredGajiSourceData();
+            downloadGajiExcel(data, `Rekap_Gaji_PPPK_Jembrana_${new Date().toISOString().slice(0,10)}.xls`);
+        }
+
+        function exportExcelDetailGaji() {
+            const kecQ = document.getElementById('gaji-detail-filter-kec').value;
+            const suffix = kecQ === 'all' ? 'Semua_Kecamatan' : `Kecamatan_${kecQ}`;
+            downloadGajiExcel(currentGajiDetailList, `Daftar_Gaji_PPPK_${suffix}_${new Date().toISOString().slice(0,10)}.xls`);
+        }
+
+        function downloadGajiExcel(listData, filename) {
+            if (!listData || listData.length === 0) {
+                showToast("Tidak ada data gaji untuk diexport.", 'warning');
+                return;
+            }
+
+            let grandTotal = 0;
+            let rowsHtml = '';
+            listData.forEach((d, idx) => {
+                const gInfo = getGajiInfo(d);
+                grandTotal += gInfo.amount;
+                rowsHtml += `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td>${escapeHTML(getKecamatan(d.col7))}</td>
+                        <td>${escapeHTML(d.col1)}</td>
+                        <td class="text-format">${escapeHTML(d.col2)}</td>
+                        <td class="text-format">${escapeHTML(d.col3 || d._sheet)}</td>
+                        <td class="text-format">${escapeHTML(d.col4)}</td>
+                        <td>${escapeHTML(d.col5)}</td>
+                        <td>${escapeHTML(d.col6)}</td>
+                        <td>${escapeHTML(d.col7)}</td>
+                        <td>${escapeHTML(d.col10 || 'Belum Diverifikasi')}</td>
+                        <td>${gInfo.amount}</td>
+                        <td>${gInfo.source === 'sheet' ? 'Data Spreadsheet' : 'Estimasi Perpres 11/2024'}</td>
+                    </tr>
+                `;
+            });
+
+            const xlsContent = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="utf-8">
+                    <style>
+                        table { border-collapse: collapse; font-family: Arial, sans-serif; }
+                        th, td { border: 1px solid #cccccc; padding: 5px; }
+                        th { background-color: #4B5320; color: #ffffff; font-weight: bold; }
+                        .text-format { mso-number-format: "\\@"; }
+                        .total-row { background-color: #e2e8f0; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Kecamatan</th>
+                                <th>Nama</th>
+                                <th>NIP</th>
+                                <th>TMT</th>
+                                <th>No. SK</th>
+                                <th>Pangkat/Gol</th>
+                                <th>Jabatan</th>
+                                <th>Unit Kerja</th>
+                                <th>Status Verifikasi</th>
+                                <th>Gaji Pokok (Rp)</th>
+                                <th>Sumber Gaji</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                            <tr class="total-row">
+                                <td colspan="10">TOTAL KESELURUHAN (${listData.length} GURU)</td>
+                                <td>${grandTotal}</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob([xlsContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("File Excel Rekap Gaji berhasil diunduh!", 'success');
+        }
+
+        // =========================================================================
+        // FUNGSI DASHBOARD & VERIFIKASI EXISTING
+        // =========================================================================
+
         function renderKecamatanTable() {
             const tbody = document.getElementById('dash-kecamatan-body');
             const totalItems = kecDataList.length;
@@ -1243,12 +2350,7 @@
             const tbody = document.getElementById('detail-table-body');
             const searchQ = document.getElementById('detail-search-input').value.toLowerCase().trim();
             const kecQ = document.getElementById('detail-filter-kec').value;
-
-            const s1 = dbData["1 Pebruari 2022"] || [];
-            const s2 = dbData["1 Maret 2022"] || [];
-            const validS1 = s1.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const validS2 = s2.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const allData = [...validS1, ...validS2];
+            const { allData } = getAllValidData();
             
             let filtered = [];
             if (currentDetailStatusFilter.startsWith('Kecamatan:')) {
@@ -1354,7 +2456,7 @@
 
         function copyToClipboard() {
             if(!currentFilteredDetailData || currentFilteredDetailData.length === 0) {
-                alert("Tidak ada data untuk disalin.");
+                showToast("Tidak ada data untuk disalin.", 'warning');
                 return;
             }
 
@@ -1386,9 +2488,9 @@
             textarea.select();
             try {
                 document.execCommand('copy');
-                alert("✓ Teks berhasil disalin ke clipboard! Siap ditempel ke WhatsApp.");
+                showToast("Teks berhasil disalin ke clipboard! Siap ditempel ke WhatsApp.", 'success');
             } catch (err) {
-                alert("Gagal menyalin teks.");
+                showToast("Gagal menyalin teks.", 'error');
             }
             document.body.removeChild(textarea);
         }
@@ -1423,55 +2525,27 @@
         function executeExportExcel() {
             const checkedKec = Array.from(document.querySelectorAll('input[name="kec-opt"]:checked')).map(cb => cb.value);
             if (checkedKec.length === 0) {
-                alert("Pilih minimal satu kecamatan untuk diexport!");
+                showToast("Pilih minimal satu kecamatan untuk diexport!", 'warning');
                 return;
             }
 
-            const s1 = dbData["1 Pebruari 2022"] || [];
-            const s2 = dbData["1 Maret 2022"] || [];
-            const validS1 = s1.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const validS2 = s2.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const allData = [...validS1, ...validS2];
-
+            const { allData } = getAllValidData();
             const filteredForExport = allData.filter(d => checkedKec.includes(getKecamatan(d.col7)));
 
             if (filteredForExport.length === 0) {
-                alert("Tidak ada data guru yang cocok dengan kecamatan yang dipilih.");
+                showToast("Tidak ada data guru yang cocok dengan kecamatan yang dipilih.", 'warning');
                 return;
             }
 
-            // Fungsi untuk membersihkan karakter khusus agar tabel HTML tidak rusak
-            const escapeHTML = str => {
-                if (!str) return '';
-                return str.toString().replace(/[&<>'"]/g, tag => ({
-                    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-                }[tag]));
-            };
-
-            // Menggunakan struktur HTML -> XML Excel untuk memanipulasi format cell via CSS (mso-number-format)
             let xlsContent = `
                 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
                 <head>
                     <meta charset="utf-8">
-                    <!--[if gte mso 9]>
-                    <xml>
-                        <x:ExcelWorkbook>
-                            <x:ExcelWorksheets>
-                                <x:ExcelWorksheet>
-                                    <x:Name>Data Guru PPPK</x:Name>
-                                    <x:WorksheetOptions>
-                                        <x:DisplayGridlines/>
-                                    </x:WorksheetOptions>
-                                </x:ExcelWorksheet>
-                            </x:ExcelWorksheets>
-                        </x:ExcelWorkbook>
-                    </xml>
-                    <![endif]-->
                     <style>
                         table { border-collapse: collapse; font-family: Arial, sans-serif; }
                         th, td { border: 1px solid #dddddd; padding: 5px; }
                         th { background-color: #4B5320; color: #ffffff; font-weight: bold; }
-                        .text-format { mso-number-format: "\\@"; } /* Perintah rahasia memaksa Excel membaca sel sebagai TEXT murni */
+                        .text-format { mso-number-format: "\\@"; }
                     </style>
                 </head>
                 <body>
@@ -1490,6 +2564,7 @@
                                 <th>Penjelasan</th>
                                 <th>Status</th>
                                 <th>Alasan</th>
+                                <th>Gaji Pokok (Rp)</th>
                                 <th>Sumber DB</th>
                             </tr>
                         </thead>
@@ -1498,6 +2573,7 @@
 
             filteredForExport.forEach(d => {
                 const kec = getKecamatan(d.col7);
+                const gInfo = getGajiInfo(d);
                 xlsContent += `
                             <tr>
                                 <td>${escapeHTML(kec)}</td>
@@ -1512,19 +2588,14 @@
                                 <td>${escapeHTML(d.col9)}</td>
                                 <td>${escapeHTML(d.col10)}</td>
                                 <td>${escapeHTML(d.col11)}</td>
+                                <td>${gInfo.amount}</td>
                                 <td>${escapeHTML(d._sheet)}</td>
                             </tr>
                 `;
             });
 
-            xlsContent += `
-                        </tbody>
-                    </table>
-                </body>
-                </html>
-            `;
+            xlsContent += `</tbody></table></body></html>`;
 
-            // Membuat Blob menggunakan tipe dokumen MS Excel dan ekstensi .xls
             const blob = new Blob([xlsContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1535,6 +2606,7 @@
             document.body.removeChild(a);
 
             closeModalExportExcel();
+            showToast("File Excel Data PPPK berhasil diunduh!", 'success');
         }
 
         function openModalSearch() {
@@ -1560,13 +2632,11 @@
                 return;
             }
 
-            const allData = [...(dbData["1 Pebruari 2022"] || []), ...(dbData["1 Maret 2022"] || [])];
-            const validData = allData.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            
+            const { allData } = getAllValidData();
             const matched = [];
             const uniqueNames = new Set();
             
-            for(let d of validData) {
+            for(let d of allData) {
                 const name = (d.col1 || '').toString();
                 if(name.toLowerCase().includes(query) && !uniqueNames.has(name)) {
                     uniqueNames.add(name);
@@ -1622,19 +2692,14 @@
             container.innerHTML = `<div class="text-center text-army-green mt-10 flex flex-col items-center justify-center animate-apple-fade"><i class="fi fi-rr-spinner text-3xl animate-spin mb-3"></i><span class="font-bold text-sm">Mencari profil guru...</span></div>`;
 
             setTimeout(() => {
-                const s1 = dbData["1 Pebruari 2022"] || [];
-                const s2 = dbData["1 Maret 2022"] || [];
-                const validS1 = s1.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-                const validS2 = s2.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-                const allData = [...validS1, ...validS2];
-                
+                const { allData } = getAllValidData();
                 const results = allData.filter(d => (d.col1 || '').toString().toLowerCase().includes(query));
 
                 if (results.length === 0) {
                     container.innerHTML = `
                     <div class="text-center mt-8 p-6 bg-rose-50 rounded-2xl border border-rose-100 animate-apple-fade">
                         <i class="fi fi-rr-exclamation text-rose-500 text-3xl mb-2"></i>
-                        <p class="text-rose-700 text-xs sm:text-sm font-bold">Data guru dengan kata kunci <strong>"${query}"</strong> tidak ditemukan.<br>Pastikan ejaan nama sudah benar.</p>
+                        <p class="text-rose-700 text-xs sm:text-sm font-bold">Data guru dengan kata kunci <strong>"${escapeHTML(query)}"</strong> tidak ditemukan.<br>Pastikan ejaan nama sudah benar.</p>
                     </div>`;
                     return;
                 }
@@ -1644,6 +2709,7 @@
                     const uniqueId = `guru_${(guru._sheet || 'Sheet').replace(/ /g, '')}_${guru._row}`;
                     const stat = (guru.col10 || '').toString().trim();
                     const isNeedReason = (stat === 'Belum Lengkap' || stat === 'Perbaikan');
+                    const gInfo = getGajiInfo(guru);
                     
                     const valColI = (guru.col8 || '').toString().trim();
                     const valColJ = (guru.col9 || '').toString().trim();
@@ -1653,8 +2719,8 @@
                     
                     let htmlExtraCols = '';
                     if (isValidColI || isValidColJ) {
-                        const boxI = isValidColI ? `<div class="bg-rose-50 border border-rose-100 p-3.5 rounded-xl"><p class="text-rose-600 mb-1 text-[10px] uppercase tracking-wider font-extrabold flex items-center gap-1"><i class="fi fi-rr-info"></i> Status Regrouping / Pemetaan</p><p class="text-rose-900 font-bold text-xs sm:text-sm">${valColI}</p></div>` : '';
-                        const boxJ = isValidColJ ? `<div class="bg-amber-50 border border-amber-100 p-3.5 rounded-xl"><p class="text-amber-700 mb-1 text-[10px] uppercase tracking-wider font-extrabold flex items-center gap-1"><i class="fi fi-rr-document"></i> Keterangan Tambahan</p><p class="text-slate-900 font-bold text-xs sm:text-sm leading-relaxed">${valColJ}</p></div>` : '';
+                        const boxI = isValidColI ? `<div class="bg-rose-50 border border-rose-100 p-3.5 rounded-xl"><p class="text-rose-600 mb-1 text-[10px] uppercase tracking-wider font-extrabold flex items-center gap-1"><i class="fi fi-rr-info"></i> Status Regrouping / Pemetaan</p><p class="text-rose-900 font-bold text-xs sm:text-sm">${escapeHTML(valColI)}</p></div>` : '';
+                        const boxJ = isValidColJ ? `<div class="bg-amber-50 border border-amber-100 p-3.5 rounded-xl"><p class="text-amber-700 mb-1 text-[10px] uppercase tracking-wider font-extrabold flex items-center gap-1"><i class="fi fi-rr-document"></i> Keterangan Tambahan</p><p class="text-slate-900 font-bold text-xs sm:text-sm leading-relaxed">${escapeHTML(valColJ)}</p></div>` : '';
                         
                         htmlExtraCols = `
                         <div class="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 mt-2 pt-3 border-t border-slate-100 animate-apple-fade">
@@ -1667,25 +2733,26 @@
                         
                         <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-6 text-xs sm:text-sm">
                             <div class="col-span-1 md:col-span-2">
-                                <h3 class="text-xl sm:text-2xl font-black text-slate-900">${guru.col1 || ''}</h3>
-                                <div class="flex items-center gap-2 mt-2">
-                                    <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 text-[10px] sm:text-xs rounded-full font-bold">SUMBER: ${guru._sheet || 'Tidak Diketahui'}</span>
+                                <h3 class="text-xl sm:text-2xl font-black text-slate-900">${escapeHTML(guru.col1 || '')}</h3>
+                                <div class="flex flex-wrap items-center gap-2 mt-2">
+                                    <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 text-[10px] sm:text-xs rounded-full font-bold">SUMBER: ${escapeHTML(guru._sheet || 'Tidak Diketahui')}</span>
                                     <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 text-[10px] sm:text-xs rounded-full font-mono font-bold">BARIS: ${guru._row}</span>
+                                    <span class="px-2.5 py-0.5 bg-amber-100 text-amber-800 text-[10px] sm:text-xs rounded-full font-mono font-extrabold">GAJI: ${formatRupiah(gInfo.amount)}</span>
                                 </div>
                             </div>
                             
-                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">NIP</p><p class="font-extrabold text-slate-800 font-mono">${guru.col2 || '-'}</p></div>
-                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">TMT</p><p class="font-extrabold text-slate-800 font-mono">${guru.col3 || '-'}</p></div>
-                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">No. SK</p><p class="font-extrabold text-slate-800 font-mono">${guru.col4 || '-'}</p></div>
-                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">Pangkat/Gol/Kel</p><p class="font-extrabold text-slate-800 font-mono">${guru.col5 || '-'}</p></div>
+                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">NIP</p><p class="font-extrabold text-slate-800 font-mono">${escapeHTML(guru.col2 || '-')}</p></div>
+                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">TMT</p><p class="font-extrabold text-slate-800 font-mono">${escapeHTML(guru.col3 || '-')}</p></div>
+                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">No. SK</p><p class="font-extrabold text-slate-800 font-mono">${escapeHTML(guru.col4 || '-')}</p></div>
+                            <div><p class="text-slate-400 mb-0.5 text-[10px] font-extrabold uppercase tracking-wider">Pangkat/Gol/Kel</p><p class="font-extrabold text-slate-800 font-mono">${escapeHTML(guru.col5 || '-')}</p></div>
                             
                             <div class="col-span-1 md:col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                                 <p class="text-slate-400 mb-1 text-[10px] font-extrabold uppercase tracking-wider">Sekolah / Unit Kerja</p>
                                 <p class="font-black text-army-green text-base sm:text-lg flex items-center gap-2">
                                     <i class="fi fi-sr-marker text-sm"></i>
-                                    <span>${guru.col7 || '-'}</span>
+                                    <span>${escapeHTML(guru.col7 || '-')}</span>
                                 </p>
-                                <p class="text-slate-600 mt-2 text-xs border-t border-slate-200/80 pt-2 font-medium"><span class="font-bold text-slate-800">Jabatan:</span> ${guru.col6 || '-'}</p>
+                                <p class="text-slate-600 mt-2 text-xs border-t border-slate-200/80 pt-2 font-medium"><span class="font-bold text-slate-800">Jabatan:</span> ${escapeHTML(guru.col6 || '-')}</p>
                             </div>
 
                             ${htmlExtraCols}
@@ -1723,7 +2790,7 @@
 
                             <div id="box-alasan-${uniqueId}" class="${isNeedReason ? 'block animate-apple-fade' : 'hidden'} transition-all mt-3 border-t border-slate-200 pt-3">
                                 <label class="block text-[11px] font-extrabold text-rose-600 mb-1.5 uppercase tracking-wide">Alasan Kekurangan Data</label>
-                                <textarea id="val-alasan-${uniqueId}" rows="3" class="w-full p-2.5 border border-rose-200 rounded-xl text-xs sm:text-sm focus:ring-rose-500 focus:border-rose-500 outline-none bg-white resize-none font-medium" placeholder="Tuliskan catatan SK yang belum ada...">${guru.col11 || ''}</textarea>
+                                <textarea id="val-alasan-${uniqueId}" rows="3" class="w-full p-2.5 border border-rose-200 rounded-xl text-xs sm:text-sm focus:ring-rose-500 focus:border-rose-500 outline-none bg-white resize-none font-medium" placeholder="Tuliskan catatan SK yang belum ada...">${escapeHTML(guru.col11 || '')}</textarea>
                                 <button onclick="saveAlasan('${guru._sheet}', ${guru._row}, '${uniqueId}')" class="apple-btn mt-2.5 w-full bg-rose-600 text-white font-extrabold text-xs py-2.5 rounded-xl hover:bg-rose-700 transition flex justify-center items-center gap-2 shadow-xs">
                                     <i class="fi fi-rr-disk"></i>
                                     <span>Simpan Catatan</span>
@@ -1735,7 +2802,7 @@
                 });
 
                 container.innerHTML = html;
-            }, 250);
+            }, 200);
         }
 
         async function handleCheckbox(checkbox, sheet, row, uniqueId) {
@@ -1757,8 +2824,7 @@
 
             if (checkbox.checked && (checkbox.value === 'Belum Lengkap' || checkbox.value === 'Perbaikan')) {
                 boxAlasan.classList.remove('hidden');
-                boxAlasan.classList.add('block');
-                boxAlasan.classList.add('animate-apple-fade');
+                boxAlasan.classList.add('block', 'animate-apple-fade');
             } else {
                 boxAlasan.classList.remove('block');
                 boxAlasan.classList.add('hidden');
@@ -1793,6 +2859,7 @@
             
             processDashboard(); 
             renderMainStatusTable();
+            processRekapGaji();
         }
 
         function saveAlasan(sheet, row, uniqueId) {
@@ -1831,7 +2898,7 @@
                 });
             } catch (error) {
                 console.error("Gagal update data:", error);
-                alert("Koneksi tersendat. Perubahan akan disinkronkan ulang saat refresh.");
+                showToast("Koneksi tersendat. Perubahan akan disinkronkan ulang saat refresh.", 'error');
             }
         }
 
@@ -1841,7 +2908,7 @@
             if(container.classList.contains('hidden')) {
                 container.classList.remove('hidden');
                 container.classList.add('animate-apple-fade');
-                list.innerHTML = debugLainnyaList.map(item => `<li>${item}</li>`).join('');
+                list.innerHTML = debugLainnyaList.map(item => `<li>${escapeHTML(item)}</li>`).join('');
             } else {
                 container.classList.add('hidden');
             }
@@ -1852,15 +2919,9 @@
             renderMainStatusTable();
         }
 
-        // Main Status Table with Fixed Sticky Header & Pagination
         function renderMainStatusTable() {
             const filterVal = document.getElementById('filter-status').value;
-            
-            const s1 = dbData["1 Pebruari 2022"] || [];
-            const s2 = dbData["1 Maret 2022"] || [];
-            const validS1 = s1.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const validS2 = s2.filter(d => d.col1 && d.col1.toString().trim().toUpperCase() !== 'NAMA');
-            const allData = [...validS1, ...validS2];
+            const { allData } = getAllValidData();
             
             const filteredData = allData.filter(d => {
                 if (filterVal === 'all') return true;
@@ -1917,21 +2978,21 @@
                 html += `
                 <tr class="hover:bg-slate-50 transition-colors">
                     <td class="py-4 px-6 sticky left-0 bg-white z-10">
-                        <p class="font-extrabold text-slate-900">${d.col1 || ''}</p>
-                        <p class="text-xs text-slate-500 font-mono mt-0.5 font-bold">NIP: ${d.col2 || '-'}</p>
+                        <p class="font-extrabold text-slate-900">${escapeHTML(d.col1 || '')}</p>
+                        <p class="text-xs text-slate-500 font-mono mt-0.5 font-bold">NIP: ${escapeHTML(d.col2 || '-')}</p>
                     </td>
-                    <td class="py-4 px-6 text-slate-700 font-bold text-xs sm:text-sm">${d.col7 || '-'}</td>
+                    <td class="py-4 px-6 text-slate-700 font-bold text-xs sm:text-sm">${escapeHTML(d.col7 || '-')}</td>
                     <td class="py-4 px-6">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 text-[10px] font-extrabold tracking-wider uppercase rounded-lg shadow-2xs ${badgeClass}">
                             <i class="${iconClass}"></i>
                             <span>${statText}</span>
                         </span>
                     </td>
-                    <td class="py-4 px-6 text-slate-600 font-semibold italic text-xs max-w-xs truncate" title="${d.col11 || '-'}">
-                        ${d.col11 || '-'}
+                    <td class="py-4 px-6 text-slate-600 font-semibold italic text-xs max-w-xs truncate" title="${escapeHTML(d.col11 || '-')}">
+                        ${escapeHTML(d.col11 || '-')}
                     </td>
                     <td class="py-4 px-6 text-center">
-                        <span class="bg-slate-100 border border-slate-200 text-slate-600 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider">${d._sheet}</span>
+                        <span class="bg-slate-100 border border-slate-200 text-slate-600 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider">${escapeHTML(d._sheet)}</span>
                     </td>
                 </tr>
                 `;
@@ -1955,7 +3016,6 @@
             renderMainStatusTable();
         }
 
-        // Shared Helper for Apple-Style Pagination Controls
         function renderPaginationBtns(containerId, totalPages, currentPage, changeFuncName) {
             const container = document.getElementById(containerId);
             if (!container) return;
@@ -1966,14 +3026,11 @@
             }
 
             let html = '';
-            
-            // Prev Button
             const isPrevDisabled = currentPage === 1;
             html += `<button onclick="${changeFuncName}(${currentPage - 1})" ${isPrevDisabled ? 'disabled' : ''} class="apple-btn px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition flex items-center justify-center">
                 <i class="fi fi-rr-angle-small-left text-sm"></i>
             </button>`;
 
-            // Page Buttons Windowing Logic
             let pages = [];
             if (totalPages <= 5) {
                 for (let i = 1; i <= totalPages; i++) pages.push(i);
@@ -1997,7 +3054,6 @@
                 }
             });
 
-            // Next Button
             const isNextDisabled = currentPage === totalPages;
             html += `<button onclick="${changeFuncName}(${currentPage + 1})" ${isNextDisabled ? 'disabled' : ''} class="apple-btn px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition flex items-center justify-center">
                 <i class="fi fi-rr-angle-small-right text-sm"></i>
